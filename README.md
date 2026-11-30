@@ -1,5 +1,7 @@
 # Horários de deslocamento na Grande Natal
 
+**Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Compare faixas horárias com base nos tempos que você observou no mesmo trajeto.
 
 ## Rodar
@@ -49,3 +51,13 @@ Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Conteú
 ## Novo recurso
 
 Com `diagnostico: true`, cada faixa informa mínimo, máximo, amplitude e suficiência da amostra. A mediana e a escolha de faixa permanecem baseadas nas observações cadastradas.
+
+## Código e roteiro de estudo
+
+Como uma observação muito alta muda a média e a mediana de uma faixa? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
+
+## Privacidade das rotas
+
+Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.
