@@ -8,13 +8,22 @@ def celula(valor):
     return valor
 
 
-def linhas(relatorio):
-    for item in relatorio['faixas']:
-        yield (item['hora'], item['mediana_minutos'], item['observacoes'],)
+COLUNAS = ("hora", "mediana_minutos", "observacoes")
+DETALHES = ("minimo_minutos", "maximo_minutos", "amplitude_minutos", "amostra_suficiente")
 
 
-def escrever_csv(relatorio, destino):
+def linhas(relatorio, *, detalhado=False):
+    for item in relatorio["faixas"]:
+        base = tuple(item[chave] for chave in COLUNAS)
+        if detalhado:
+            yield (*base, *(item[chave] for chave in DETALHES[:-1]),
+                   "sim" if item["amostra_suficiente"] else "não")
+        else:
+            yield base
+
+
+def escrever_csv(relatorio, destino, *, detalhado=False):
     escritor = csv.writer(destino, delimiter=";", quoting=csv.QUOTE_ALL, lineterminator="\n")
-    escritor.writerow(('hora', 'mediana_minutos', 'observacoes'))
-    for linha in linhas(relatorio):
+    escritor.writerow((*COLUNAS, *DETALHES) if detalhado else COLUNAS)
+    for linha in linhas(relatorio, detalhado=detalhado):
         escritor.writerow([celula(valor) for valor in linha])

@@ -73,7 +73,7 @@ def _mediana(tempos):
     return inferior + (superior - inferior) / 2
 
 
-def run(data, *, minimo_observacoes=1, incluir_links=True):
+def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=False):
     if type(minimo_observacoes) is not int or minimo_observacoes < 1:
         raise ValueError("O mínimo de observações deve ser um inteiro positivo.")
     if not isinstance(data, dict):
@@ -85,6 +85,7 @@ def run(data, *, minimo_observacoes=1, incluir_links=True):
     diagnostico = data.get("diagnostico", False)
     if type(diagnostico) is not bool:
         raise ValueError("diagnostico deve ser booleano.")
+    diagnostico = diagnostico or incluir_diagnostico
     for item in data["faixas"]:
         if (not isinstance(item, dict) or not isinstance(item.get("tempos"), list)
                 or len(item["tempos"]) > 1000):
@@ -144,7 +145,10 @@ def main():
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     parser.add_argument("--minimo-observacoes", type=int, default=1, metavar="N",
                         help="Recomendar somente faixas com pelo menos N viagens observadas")
-    parser.add_argument("--csv", action="store_true", help="Exportar as faixas horárias e o número de observações em CSV")
+    formato = parser.add_mutually_exclusive_group()
+    formato.add_argument("--csv", action="store_true", help="Exportar medianas e contagens em CSV")
+    formato.add_argument("--csv-detalhado", action="store_true",
+                         help="Exportar também mínimo, máximo, amplitude e suficiência da amostra")
     parser.add_argument("--sem-links", action="store_true", help="Comparar horários sem exigir endereços ou gerar um link")
     args = parser.parse_args()
 
@@ -159,15 +163,16 @@ def main():
             object_pairs_hook=objeto_sem_campos_repetidos,
             parse_constant=rejeitar_constante_json,
         )
-        result = run(data, minimo_observacoes=args.minimo_observacoes, incluir_links=not args.sem_links)
+        result = run(data, minimo_observacoes=args.minimo_observacoes,
+                     incluir_links=not args.sem_links, incluir_diagnostico=args.csv_detalhado)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    if args.csv:
-        escrever_csv(result, sys.stdout)
+    if args.csv or args.csv_detalhado:
+        escrever_csv(result, sys.stdout, detalhado=args.csv_detalhado)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 

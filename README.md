@@ -37,6 +37,8 @@ observação.
 
 Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as faixas horárias e o número de observações. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.
 
+Para incluir mínimo, máximo, amplitude e suficiência da amostra na planilha, use `python app.py exemplo.json --csv-detalhado --sem-links --minimo-observacoes 3`. O CSV detalhado não exige alterar o JSON de entrada. O `--csv` continua exportando apenas as três colunas originais.
+
 Também é possível encadear a ferramenta com outro comando usando `-` como entrada. Exemplo em um terminal Bash:
 
 ```bash
