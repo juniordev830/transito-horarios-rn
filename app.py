@@ -73,7 +73,7 @@ def _mediana(tempos):
     return inferior + (superior - inferior) / 2
 
 
-def run(data, *, minimo_observacoes=1):
+def run(data, *, minimo_observacoes=1, incluir_links=True):
     if type(minimo_observacoes) is not int or minimo_observacoes < 1:
         raise ValueError("O mínimo de observações deve ser um inteiro positivo.")
     if not isinstance(data, dict):
@@ -110,8 +110,10 @@ def run(data, *, minimo_observacoes=1):
     faixas.sort(key=lambda item: (item["mediana_minutos"], -item["observacoes"], item["hora"]))
     melhor = next((faixa["hora"] for faixa in faixas
                    if faixa["observacoes"] >= minimo_observacoes), None)
-    return {"faixas": faixas, "melhor_faixa": melhor,
-            "google_maps": rota(data["origem"], data["destino"])}
+    resultado = {"faixas": faixas, "melhor_faixa": melhor}
+    if incluir_links:
+        resultado["google_maps"] = rota(data["origem"], data["destino"])
+    return resultado
 
 
 import argparse
@@ -143,6 +145,7 @@ def main():
     parser.add_argument("--minimo-observacoes", type=int, default=1, metavar="N",
                         help="Recomendar somente faixas com pelo menos N viagens observadas")
     parser.add_argument("--csv", action="store_true", help="Exportar as faixas horárias e o número de observações em CSV")
+    parser.add_argument("--sem-links", action="store_true", help="Comparar horários sem exigir endereços ou gerar um link")
     args = parser.parse_args()
 
     try:
@@ -156,7 +159,7 @@ def main():
             object_pairs_hook=objeto_sem_campos_repetidos,
             parse_constant=rejeitar_constante_json,
         )
-        result = run(data, minimo_observacoes=args.minimo_observacoes)
+        result = run(data, minimo_observacoes=args.minimo_observacoes, incluir_links=not args.sem_links)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:

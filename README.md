@@ -60,4 +60,6 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Privacidade das rotas
 
+Use `python app.py exemplo.json --sem-links` para comparar horários sem gerar um link do Google Maps. Com essa opção, `origem` e `destino` podem ser omitidos na entrada. O cálculo de medianas, o diagnóstico da amostra e o filtro de observações continuam iguais. A opção combina com `--csv`, cujo formato não muda.
+
 Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.
