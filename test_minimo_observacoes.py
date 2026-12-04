@@ -41,3 +41,30 @@ class HistoricoMinimoTest(unittest.TestCase):
         invalido = subprocess.run([*comando, "0"], capture_output=True)
         self.assertEqual(invalido.returncode, 2)
         self.assertFalse(invalido.stdout)
+
+    def test_cli_sem_links_compara_horarios_sem_enderecos(self):
+        root = Path(__file__).resolve().parent
+        dados = {**self.dados, "diagnostico": True}
+        del dados["origem"], dados["destino"]
+        resultado = subprocess.run(
+            [sys.executable, root / "app.py", "-", "--sem-links", "--minimo-observacoes", "2"],
+            input=json.dumps(dados), capture_output=True, encoding="utf-8", timeout=5,
+        )
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        relatorio = json.loads(resultado.stdout)
+        self.assertNotIn("google_maps", relatorio)
+        self.assertEqual(relatorio["melhor_faixa"], "08:00")
+        self.assertEqual([f["amostra_suficiente"] for f in relatorio["faixas"]], [False, True, True])
+
+    def test_cli_sem_links_preserva_csv_sem_enderecos(self):
+        root = Path(__file__).resolve().parent
+        comando = [sys.executable, root / "app.py", "-", "--csv"]
+        detalhado = subprocess.run(
+            comando, input=json.dumps(self.dados), capture_output=True, encoding="utf-8", timeout=5, check=True,
+        )
+        resultado = subprocess.run(
+            [*comando, "--sem-links"], input=json.dumps({"faixas": self.dados["faixas"]}),
+            capture_output=True, encoding="utf-8", timeout=5,
+        )
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(resultado.stdout, detalhado.stdout)
