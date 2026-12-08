@@ -81,22 +81,25 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
     if not isinstance(data.get("faixas"), list) or len(data["faixas"]) > 1440:
         raise ValueError("Informe até 1440 faixas horárias em uma lista.")
     faixas = []
-    horarios = set()
+    horarios = {}
     diagnostico = data.get("diagnostico", False)
     if type(diagnostico) is not bool:
         raise ValueError("diagnostico deve ser booleano.")
     diagnostico = diagnostico or incluir_diagnostico
-    for item in data["faixas"]:
+    for posicao, item in enumerate(data["faixas"], start=1):
         if (not isinstance(item, dict) or not isinstance(item.get("tempos"), list)
                 or len(item["tempos"]) > 1000):
             raise ValueError("Cada faixa deve ter uma lista de até 1000 tempos observados.")
-        hora_texto = texto(item["hora"])
+        hora_bruta = item.get("hora")
+        hora_texto = hora_bruta.strip() if isinstance(hora_bruta, str) else ""
         if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", hora_texto):
-            raise ValueError("Use horas e minutos locais no formato HH:MM.")
+            raise ValueError(f"Faixa {posicao}: use horas e minutos locais no formato HH:MM.")
         hora = time.fromisoformat(hora_texto)
         if hora_texto in horarios:
-            raise ValueError(f"Faixa horária duplicada: {hora_texto}.")
-        horarios.add(hora_texto)
+            raise ValueError(
+                f"Faixa {posicao}: faixa horária duplicada (primeira ocorrência na faixa {horarios[hora_texto]})."
+            )
+        horarios[hora_texto] = posicao
         tempos = [numero(x, 0.01) for x in item["tempos"]]
         if not tempos:
             raise ValueError("Informe ao menos uma observação de tempo por faixa.")
