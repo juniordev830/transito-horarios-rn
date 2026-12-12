@@ -116,6 +116,12 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
                    if faixa["observacoes"] >= minimo_observacoes), None)
     resultado = {"faixas": faixas, "melhor_faixa": melhor}
     if incluir_links:
+        ausentes = [campo for campo in ("origem", "destino") if campo not in data]
+        if ausentes:
+            campos = " e ".join(ausentes)
+            raise ValueError(
+                f"Informe {campos} para gerar o link ou use --sem-links para só comparar horários."
+            )
         resultado["google_maps"] = rota(data["origem"], data["destino"])
     return resultado
 
