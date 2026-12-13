@@ -63,6 +63,9 @@ from datetime import time
 import re
 
 
+_HORARIO = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
+
+
 def _mediana(tempos):
     ordenados = sorted(tempos)
     meio = len(ordenados) // 2
@@ -73,13 +76,25 @@ def _mediana(tempos):
     return inferior + (superior - inferior) / 2
 
 
-def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=False):
+def _dentro_do_intervalo(hora, inicio, fim):
+    if inicio <= fim:
+        return inicio <= hora <= fim
+    return hora >= inicio or hora <= fim
+
+
+def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=False,
+        entre=None):
     if type(minimo_observacoes) is not int or minimo_observacoes < 1:
         raise ValueError("O mínimo de observações deve ser um inteiro positivo.")
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data.get("faixas"), list) or len(data["faixas"]) > 1440:
         raise ValueError("Informe até 1440 faixas horárias em uma lista.")
+    if entre is not None and (
+        not isinstance(entre, (tuple, list)) or len(entre) != 2
+        or any(not isinstance(limite, str) or not _HORARIO.fullmatch(limite) for limite in entre)
+    ):
+        raise ValueError("Use os dois limites de --entre no formato HH:MM.")
     faixas = []
     horarios = {}
     diagnostico = data.get("diagnostico", False)
@@ -92,7 +107,7 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
             raise ValueError("Cada faixa deve ter uma lista de até 1000 tempos observados.")
         hora_bruta = item.get("hora")
         hora_texto = hora_bruta.strip() if isinstance(hora_bruta, str) else ""
-        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", hora_texto):
+        if not _HORARIO.fullmatch(hora_texto):
             raise ValueError(f"Faixa {posicao}: use horas e minutos locais no formato HH:MM.")
         hora = time.fromisoformat(hora_texto)
         if hora_texto in horarios:
@@ -111,6 +126,8 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
                               amostra_suficiente=len(tempos) >= minimo_observacoes)
     if not faixas:
         raise ValueError("Informe ao menos uma faixa horária.")
+    if entre is not None:
+        faixas = [f for f in faixas if _dentro_do_intervalo(f["hora"], *entre)]
     faixas.sort(key=lambda item: (item["mediana_minutos"], -item["observacoes"], item["hora"]))
     melhor = next((faixa["hora"] for faixa in faixas
                    if faixa["observacoes"] >= minimo_observacoes), None)
@@ -154,6 +171,8 @@ def main():
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     parser.add_argument("--minimo-observacoes", type=int, default=1, metavar="N",
                         help="Recomendar somente faixas com pelo menos N viagens observadas")
+    parser.add_argument("--entre", nargs=2, metavar=("INÍCIO", "FIM"),
+                        help="Selecionar horários locais no intervalo inclusivo HH:MM HH:MM")
     formato = parser.add_mutually_exclusive_group()
     formato.add_argument("--csv", action="store_true", help="Exportar medianas e contagens em CSV")
     formato.add_argument("--csv-detalhado", action="store_true",
@@ -173,7 +192,8 @@ def main():
             parse_constant=rejeitar_constante_json,
         )
         result = run(data, minimo_observacoes=args.minimo_observacoes,
-                     incluir_links=not args.sem_links, incluir_diagnostico=args.csv_detalhado)
+                     incluir_links=not args.sem_links, incluir_diagnostico=args.csv_detalhado,
+                     entre=args.entre)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
