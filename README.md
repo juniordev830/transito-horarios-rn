@@ -43,6 +43,15 @@ somente as faixas selecionadas e ainda respeita `--minimo-observacoes`.
 Sem faixas na janela, o JSON retorna uma lista vazia e recomendação `null`;
 o CSV conserva o cabeçalho. Todas as faixas continuam sendo validadas.
 
+### Filtrar pelo tempo de viagem desejado
+
+Use `python app.py exemplo.json --sem-links --ate-mediana 40` para listar
+apenas faixas com mediana de até 40 minutos, incluindo o limite. A opção aceita
+decimais com ponto e pode ser combinada com `--entre` e
+`--minimo-observacoes`: o mínimo continua valendo para a recomendação.
+O filtro vale também no CSV e usa observações históricas, não uma previsão
+do tempo de viagem. A entrada continua sendo validada por inteiro.
+
 ## Exportação para planilha
 
 Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as faixas horárias e o número de observações. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.

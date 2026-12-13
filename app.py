@@ -83,7 +83,7 @@ def _dentro_do_intervalo(hora, inicio, fim):
 
 
 def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=False,
-        entre=None):
+        entre=None, ate_mediana=None):
     if type(minimo_observacoes) is not int or minimo_observacoes < 1:
         raise ValueError("O mínimo de observações deve ser um inteiro positivo.")
     if not isinstance(data, dict):
@@ -95,6 +95,11 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
         or any(not isinstance(limite, str) or not _HORARIO.fullmatch(limite) for limite in entre)
     ):
         raise ValueError("Use os dois limites de --entre no formato HH:MM.")
+    if ate_mediana is not None:
+        try:
+            numero(ate_mediana, 0.01)
+        except ValueError as exc:
+            raise ValueError("--ate-mediana: use um número finito a partir de 0.01 minuto.") from exc
     faixas = []
     horarios = {}
     diagnostico = data.get("diagnostico", False)
@@ -128,6 +133,8 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
         raise ValueError("Informe ao menos uma faixa horária.")
     if entre is not None:
         faixas = [f for f in faixas if _dentro_do_intervalo(f["hora"], *entre)]
+    if ate_mediana is not None:
+        faixas = [f for f in faixas if f["mediana_minutos"] <= ate_mediana]
     faixas.sort(key=lambda item: (item["mediana_minutos"], -item["observacoes"], item["hora"]))
     melhor = next((faixa["hora"] for faixa in faixas
                    if faixa["observacoes"] >= minimo_observacoes), None)
@@ -173,6 +180,8 @@ def main():
                         help="Recomendar somente faixas com pelo menos N viagens observadas")
     parser.add_argument("--entre", nargs=2, metavar=("INÍCIO", "FIM"),
                         help="Selecionar horários locais no intervalo inclusivo HH:MM HH:MM")
+    parser.add_argument("--ate-mediana", type=float, metavar="MINUTOS",
+                        help="Mostrar somente faixas com mediana até o tempo indicado")
     formato = parser.add_mutually_exclusive_group()
     formato.add_argument("--csv", action="store_true", help="Exportar medianas e contagens em CSV")
     formato.add_argument("--csv-detalhado", action="store_true",
@@ -193,7 +202,7 @@ def main():
         )
         result = run(data, minimo_observacoes=args.minimo_observacoes,
                      incluir_links=not args.sem_links, incluir_diagnostico=args.csv_detalhado,
-                     entre=args.entre)
+                     entre=args.entre, ate_mediana=args.ate_mediana)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
