@@ -33,6 +33,16 @@ de `melhor_faixa` os horários com pelo menos três viagens registradas. A lista
 Se nenhum horário atingir o mínimo, `melhor_faixa` vale `null`. O padrão é uma
 observação.
 
+### Selecionar um intervalo de horários
+
+Use `python app.py exemplo.json --entre 17:00 20:00` para comparar somente
+faixas entre os dois horários locais, incluindo os limites. Se o início for
+posterior ao fim (por exemplo, `--entre 22:00 01:00`), o intervalo atravessa a
+meia-noite. Limites iguais selecionam só aquele minuto. A recomendação usa
+somente as faixas selecionadas e ainda respeita `--minimo-observacoes`.
+Sem faixas na janela, o JSON retorna uma lista vazia e recomendação `null`;
+o CSV conserva o cabeçalho. Todas as faixas continuam sendo validadas.
+
 ## Exportação para planilha
 
 Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as faixas horárias e o número de observações. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.
