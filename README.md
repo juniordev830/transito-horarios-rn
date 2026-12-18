@@ -4,6 +4,35 @@
 
 Compare faixas horárias com base nos tempos que você observou no mesmo trajeto.
 
+## Mapa da arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+[`app.py`](app.py) compara tempos informados pelo usuário. Não consulta tráfego ao vivo. `--sem-links` permite comparar horários sem informar endereços.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    Entrada("Arquivo JSON ou stdin<br/>exemplo.json")
+    CLI("Leitura e validação<br/>app.py")
+    Faixas("Medianas, filtros e ordem<br/>run em app.py")
+    Link("Link opcional da rota<br/>rota em app.py")
+    JSON("Relatório no terminal<br/>JSON")
+    CSV("Tabela para planilha<br/>relatorio_csv.py")
+    Entrada -->|"alimenta"| CLI
+    CLI -->|"envia observações"| Faixas
+    Faixas -->|"consolida dados em"| JSON
+    Faixas -->|"exporta medianas por"| CSV
+    CLI -->|"monta se solicitado"| Link
+    Link -->|"anexa ao"| JSON
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class Entrada,CLI,Faixas,Link,JSON card
+  class CSV output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+```
+
 ## Rodar
 
 Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
