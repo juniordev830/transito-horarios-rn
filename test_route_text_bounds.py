@@ -8,6 +8,10 @@ class RouteTextBoundsTests(unittest.TestCase):
             with self.subTest(address=repr(address)), self.assertRaises(ValueError):
                 rota(address, "Parnamirim")
 
+    def test_rejects_incomplete_unicode_with_route_validation_error(self):
+        with self.assertRaisesRegex(ValueError, "Unicode incompleto"):
+            rota("Ponto \ud800", "Parnamirim")
+
     def test_rejects_oversized_address(self):
         with self.assertRaisesRegex(ValueError, "300"):
             rota("A" * 301, "Parnamirim")
