@@ -52,7 +52,7 @@ def rota(origem, destino, modo="carro", paradas=(), evitar_pedagios=False):
     if len(pontos) > 3 or any("|" in parada for parada in pontos):
         raise ValueError("Use até 3 paradas por link e evite o caractere |.")
     if not isinstance(modo, str) or modo not in MODOS:
-        raise ValueError(f"Modo desconhecido: {modo}")
+        raise ValueError("Modo desconhecido. Use carro, a-pe, bicicleta ou onibus.")
     if type(evitar_pedagios) is not bool:
         raise ValueError("evitar_pedagios deve ser booleano.")
     params = {"origin": texto(origem), "destination": texto(destino), "travelmode": MODOS[modo]}
@@ -163,6 +163,15 @@ from relatorio_csv import escrever_csv
 import json
 
 MAX_JSON_BYTES = 1_000_000
+VERSION = "1.0.0"
+
+
+class ParserPrivado(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse normalmente inclui os valores inválidos no diagnóstico.
+        # Um valor pode ser um endereço colado por engano.
+        self.print_usage(sys.stderr)
+        self.exit(2, "Argumentos inválidos. Consulte --help.\n")
 
 
 @contextmanager
@@ -192,7 +201,8 @@ def rejeitar_constante_json(constante):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ParserPrivado(description=__doc__)
+    parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     parser.add_argument("--minimo-observacoes", type=int, default=1, metavar="N",
                         help="Recomendar somente faixas com pelo menos N viagens observadas")
@@ -226,7 +236,9 @@ def main():
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except OSError:
         parser.exit(2, "Erro nos dados ou na execução: não foi possível ler o arquivo.\n")
-    except (KeyError, TypeError, ValueError, UnicodeError) as exc:
+    except UnicodeError:
+        parser.exit(2, "Codificação inválida: use JSON em UTF-8, UTF-16 ou UTF-32.\n")
+    except (KeyError, TypeError, ValueError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     if args.ordem_horario:
