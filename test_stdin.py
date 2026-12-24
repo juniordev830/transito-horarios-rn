@@ -67,3 +67,34 @@ class StdinInputTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 2)
                     self.assertIn(b"1 MB", result.stderr)
                     self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_private_diagnostics_and_unreadable_path(self):
+        from tempfile import TemporaryDirectory
+        script = Path(__file__).with_name("app.py")
+        with TemporaryDirectory() as directory:
+            file = Path(directory) / "FICTITIOUS_PRIVATE_PATH.json"
+            payload = b'{"faixas":[{"hora":"09:00","tempos":[20]}],"FICTITIOUS_PRIVATE_KEY":1,"FICTITIOUS_PRIVATE_KEY":2}'
+            file.write_bytes(payload)
+            for args in ([str(file)], [str(file) + ".missing"]):
+                result = subprocess.run([sys.executable, str(script), *args, "--sem-links"],
+                                        capture_output=True, timeout=10)
+                self.assertEqual((result.returncode, result.stdout), (2, b""))
+                self.assertNotIn(b"FICTITIOUS_PRIVATE_", result.stderr)
+            self.assertEqual(file.read_bytes(), payload)
+
+    def test_named_pipe_and_directory_are_rejected_without_blocking(self):
+        import os
+        from tempfile import TemporaryDirectory
+        script = Path(__file__).with_name("app.py")
+        with TemporaryDirectory() as directory:
+            paths = [Path(directory)]
+            if hasattr(os, "mkfifo"):
+                pipe = Path(directory) / "fixture.fifo"
+                os.mkfifo(pipe)
+                paths.append(pipe)
+            for path in paths:
+                with self.subTest(path=path.name):
+                    result = subprocess.run([sys.executable, str(script), str(path), "--sem-links"],
+                                            capture_output=True, timeout=2)
+                    self.assertEqual((result.returncode, result.stdout), (2, b""))
+                    self.assertNotIn(str(path).encode(), result.stderr)

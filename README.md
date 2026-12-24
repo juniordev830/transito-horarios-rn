@@ -2,7 +2,7 @@
 
 **Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Compare faixas horárias com base nos tempos que você observou no mesmo trajeto.
+Compare faixas horárias com base nos tempos que você observou no mesmo trajeto. A ferramenta ajuda a comparar históricos, não mede trânsito em tempo real nem prevê o tempo de uma viagem futura.
 
 ## Mapa da arquitetura
 
@@ -13,25 +13,41 @@ Compare faixas horárias com base nos tempos que você observou no mesmo trajeto
 ```mermaid
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
-    Entrada("Arquivo JSON ou stdin<br/>exemplo.json")
-    CLI("Leitura e validação<br/>app.py")
-    Faixas("Medianas, filtros e ordem<br/>run em app.py")
-    Link("Link opcional da rota<br/>rota em app.py")
-    JSON("Relatório no terminal<br/>JSON")
-    CSV("Tabela para planilha<br/>relatorio_csv.py")
-    Entrada -->|"alimenta"| CLI
-    CLI -->|"envia observações"| Faixas
-    Faixas -->|"consolida dados em"| JSON
-    Faixas -->|"exporta medianas por"| CSV
-    CLI -->|"monta se solicitado"| Link
-    Link -->|"anexa ao"| JSON
+    subgraph input["Entrada"]
+      Entrada("Arquivo JSON ou stdin<br/>exemplo.json")
+      CLI("Leitura, validação e ordem<br/>main em app.py")
+      Entrada -->|"alimenta"| CLI
+    end
+    subgraph domain["Comparação"]
+      Faixas("Medianas, filtros e recomendação<br/>run em app.py")
+      Link("Link opcional da rota<br/>rota em app.py")
+      Faixas -.->|"gera se solicitado"| Link
+    end
+    subgraph output["Relatórios locais"]
+      JSON("Relatório no terminal<br/>JSON")
+      CSV("Tabela para planilha<br/>relatorio_csv.py")
+    end
+    CLI -->|"analisa dados"| Faixas
+    Faixas -->|"devolve resultado"| CLI
+    CLI -->|"imprime"| JSON
+    CLI -->|"exporta"| CSV
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
-  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class Entrada,CLI,Faixas,Link,JSON card
-  class CSV output
-  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  classDef result fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class Entrada,CLI,Faixas,Link card
+  class JSON,CSV result
+  style input fill:#eef3ff,stroke:#8b80ad,color:#222440,rx:12px,ry:12px
+  style domain fill:#e9f4ef,stroke:#82a993,color:#20362b,rx:12px,ry:12px
+  style output fill:#fff6eb,stroke:#95664c,color:#17243b,rx:12px,ry:12px
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14px,ry:14px
+  linkStyle default stroke:#51466e,stroke-width:2px
 ```
+
+Use `python app.py exemplo.json --sem-links --ordem-horario` para
+exibir as faixas em ordem civil (00:00 a 23:59), inclusive com CSV detalhado
+e filtros. A recomendação continua baseada na mediana e no tamanho da amostra.
+
+A [lógica de análise](app.py) calcula medianas e recomendações; o [exportador CSV](relatorio_csv.py) formata os resultados sem alterar os dados de origem.
 
 ## Rodar
 
@@ -83,7 +99,7 @@ do tempo de viagem. A entrada continua sendo validada por inteiro.
 
 ## Exportação para planilha
 
-Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as faixas horárias e o número de observações. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.
+Use `python app.py exemplo.json --csv > relatorio.csv` para exportar as faixas horárias e o número de observações. O redirecionamento do terminal pode substituir um arquivo existente. O CSV usa ponto e vírgula, conserva a ordem do relatório e inclui o cabeçalho mesmo quando a seleção está vazia. O JSON continua sendo a saída padrão.
 
 Para incluir mínimo, máximo, amplitude e suficiência da amostra na planilha, use `python app.py exemplo.json --csv-detalhado --sem-links --minimo-observacoes 3`. O CSV detalhado não exige alterar o JSON de entrada. O `--csv` continua exportando apenas as três colunas originais.
 
@@ -95,12 +111,16 @@ cat exemplo.json | python app.py -
 
 Para evitar arquivos de entrada excessivos, a ferramenta aceita até 1440 faixas horárias e no máximo 1000 observações por faixa; os tempos continuam sendo comparados pela mediana.
 
-Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). Conteúdos maiores são rejeitados antes do cálculo de medianas.
+Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). O caminho deve apontar para um arquivo regular; pastas e pipes nomeados são recusados. Para uma entrada por fluxo, use explicitamente `-`. Conteúdos maiores são rejeitados antes do cálculo de medianas. Erros de abertura e campos JSON duplicados não reproduzem caminhos ou nomes de campos. Endereços com caracteres Unicode incompletos são recusados ao gerar links.
 
 
-## Novo recurso
+## Diagnóstico da amostra
 
 Com `diagnostico: true`, cada faixa informa mínimo, máximo, amplitude e suficiência da amostra. A mediana e a escolha de faixa permanecem baseadas nas observações cadastradas.
+
+## Licença
+
+Consulte [LICENSE](LICENSE) para as condições de uso.
 
 ## Código e roteiro de estudo
 
@@ -110,6 +130,6 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Privacidade das rotas
 
-Use `python app.py exemplo.json --sem-links` para comparar horários sem gerar um link do Google Maps. Com essa opção, `origem` e `destino` podem ser omitidos na entrada. O cálculo de medianas, o diagnóstico da amostra e o filtro de observações continuam iguais. A opção combina com `--csv`, cujo formato não muda.
+Use `python app.py exemplo.json --sem-links` para comparar horários sem gerar um link do Google Maps. Com essa opção, `origem` e `destino` podem ser omitidos na entrada. O cálculo de medianas, o diagnóstico da amostra e o filtro de observações continuam iguais. A opção combina com `--csv`, cujo formato não muda. A ferramenta monta o link localmente, e abrir esse link no serviço de mapas é uma ação posterior do usuário. Mesmo sem endereços, horários e tempos podem revelar hábitos.
 
 Consulte [tratamento de localização](docs/PRIVACIDADE_LOCALIZACAO.md) antes de usar endereços reais ou publicar relatórios.

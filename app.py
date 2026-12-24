@@ -8,6 +8,10 @@ def texto(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Use texto não vazio.")
     normalized = value.strip()
+    try:
+        normalized.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("Texto contém caractere Unicode incompleto.") from None
     if len(normalized) > 300 or any(ord(char) < 32 or ord(char) == 127 for char in normalized):
         raise ValueError("Texto deve ter até 300 caracteres, sem controles.")
     return normalized
@@ -151,20 +155,34 @@ def run(data, *, minimo_observacoes=1, incluir_links=True, incluir_diagnostico=F
 
 
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+import os
+import stat
 import sys
 from relatorio_csv import escrever_csv
 import json
-from pathlib import Path
 
 MAX_JSON_BYTES = 1_000_000
+
+
+@contextmanager
+def abrir_arquivo_regular(caminho):
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(caminho, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("Informe um arquivo JSON regular ou use - para entrada padrão.")
+        with os.fdopen(fd, "rb", closefd=False) as arquivo:
+            yield arquivo
+    finally:
+        os.close(fd)
 
 
 def objeto_sem_campos_repetidos(pares):
     objeto = {}
     for chave, valor in pares:
         if chave in objeto:
-            raise ValueError(f"Campo JSON repetido: {chave!r}.")
+            raise ValueError("Campo JSON repetido.")
         objeto[chave] = valor
     return objeto
 
@@ -187,10 +205,11 @@ def main():
     formato.add_argument("--csv-detalhado", action="store_true",
                          help="Exportar também mínimo, máximo, amplitude e suficiência da amostra")
     parser.add_argument("--sem-links", action="store_true", help="Comparar horários sem exigir endereços ou gerar um link")
+    parser.add_argument("--ordem-horario", action="store_true", help="Exibir faixas em ordem civil HH:MM; não muda a recomendação")
     args = parser.parse_args()
 
     try:
-        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
+        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else abrir_arquivo_regular(args.entrada)
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
         if len(raw) > MAX_JSON_BYTES:
@@ -205,9 +224,13 @@ def main():
                      entre=args.entre, ate_mediana=args.ate_mediana)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
-    except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
+    except OSError:
+        parser.exit(2, "Erro nos dados ou na execução: não foi possível ler o arquivo.\n")
+    except (KeyError, TypeError, ValueError, UnicodeError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
+    if args.ordem_horario:
+        result["faixas"].sort(key=lambda faixa: faixa["hora"])
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.csv or args.csv_detalhado:
         escrever_csv(result, sys.stdout, detalhado=args.csv_detalhado)
