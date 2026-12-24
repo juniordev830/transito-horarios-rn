@@ -1,6 +1,6 @@
 # Horários de deslocamento na Grande Natal
 
-**Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+**Navegação** · [Distribuição 1.0.0](docs/DISTRIBUICAO.md) · [Rodar](#rodar) · [Uso](#uso) · [Google Maps](#google-maps) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
 Compare faixas horárias com base nos tempos que você observou no mesmo trajeto. A ferramenta ajuda a comparar históricos, não mede trânsito em tempo real nem prevê o tempo de uma viagem futura.
 
@@ -64,11 +64,11 @@ Informe os minutos observados por faixa horária local, sempre em `HH:MM` (00:00
 
 ## Google Maps
 
-Os links seguem a documentação de [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) e abrem o app ou site sem chave. Confira no Maps a rota oferecida, a cobertura de transporte e as condições do momento. Os valores numéricos no arquivo de exemplo são demonstrações.
+Os links seguem a documentação de [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) e abrem o app ou site sem chave. Confira no Maps a rota oferecida, a cobertura de transporte e as condições do momento. Os valores numéricos no arquivo de exemplo são fictícios, não observações reais.
 
 ## Estado do projeto
 
-Versão inicial funcional por linha de comando, sem interface web. Usa apenas a biblioteca padrão do Python. Os testes executam os exemplos e verificam as regras do projeto.
+Versão 1.0.0 local de comparação histórica por linha de comando, sem interface web. Usa apenas a biblioteca padrão do Python. Os testes executam os exemplos e verificam as regras do projeto.
 
 ### Comparar horários com mais histórico
 
@@ -111,12 +111,18 @@ cat exemplo.json | python app.py -
 
 Para evitar arquivos de entrada excessivos, a ferramenta aceita até 1440 faixas horárias e no máximo 1000 observações por faixa; os tempos continuam sendo comparados pela mediana.
 
-Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). O caminho deve apontar para um arquivo regular; pastas e pipes nomeados são recusados. Para uma entrada por fluxo, use explicitamente `-`. Conteúdos maiores são rejeitados antes do cálculo de medianas. Erros de abertura e campos JSON duplicados não reproduzem caminhos ou nomes de campos. Endereços com caracteres Unicode incompletos são recusados ao gerar links.
+Arquivos e entrada padrão JSON são limitados a 1 MB (1.000.000 bytes). O caminho deve apontar para um arquivo regular; pastas e pipes nomeados são recusados. Para uma entrada por fluxo, use explicitamente `-`. Conteúdos maiores são rejeitados antes do cálculo de medianas. Erros de abertura e campos JSON duplicados não reproduzem caminhos ou nomes de campos. Endereços com caracteres Unicode incompletos são recusados ao gerar links. Argumentos inválidos e erros de codificação também são diagnosticados sem repetir seus valores.
 
 
 ## Diagnóstico da amostra
 
 Com `diagnostico: true`, cada faixa informa mínimo, máximo, amplitude e suficiência da amostra. A mediana e a escolha de faixa permanecem baseadas nas observações cadastradas.
+
+## Distribuição reproduzível e desempenho
+
+Use `python app.py --version` e siga o [guia de distribuição](docs/DISTRIBUICAO.md) para construir e verificar um ZIP independente de fontes com licença MIT e testes. A reversão usa o pacote anterior em outro diretório, mantendo a entrada intacta.
+
+`python benchmark.py` mede a CLI completa com dados sintéticos. Medianas numa máquina Linux x86_64, Python 3.12.16, cinco execuções por cenário, incluindo inicialização e CSV detalhado: 10 × 10 observações: 28,14 ms; 100 × 100: 29,78 ms; 1.000 × 100: 57,11 ms; 1.440 × 100: 72,31 ms. O último JSON tem 472.332 bytes. Tempos dependem do equipamento e não são previsões de viagem.
 
 ## Licença
 
